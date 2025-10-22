@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Support Kringle</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    body { font-family: Arial; text-align: center; background: #f2f2f2; }
+    .container { margin-top: 100px; }
+    input, textarea, button { display: block; margin: 10px auto; width: 300px; padding: 10px; border-radius: 8px; border: 1px solid #ccc; }
+    button { background: #0078d7; color: white; cursor: pointer; border: none; }
+    button:hover { background: #005ea1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Centre de Support Kringle</h2>
+    <input id="username" placeholder="Votre prénom">
+    <textarea id="message" placeholder="Décrivez votre problème..."></textarea>
+    <button onclick="envoyer()">Envoyer le ticket</button>
+    <p id="status"></p>
+  </div>
+
+  <script>
+    const socket = io();
+    function envoyer() {
+      const user = document.getElementById("username").value;
+      const message = document.getElementById("message").value;
+      if (!user || !message) return alert("Remplis tout !");
+      socket.emit("new_ticket", { user, message });
+      document.getElementById("status").innerText = "✅ Merci, votre ticket vient d'être envoyé à un technicien Kringle. Vous serez pris en charge sous peu.";
+    }
+  </script>
+</body>
+</html>

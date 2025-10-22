@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Panel Admin - Kringle Support</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    body { font-family: Arial; background: #f2f2f2; }
+    #login { text-align: center; margin-top: 100px; }
+    #adminPanel { display: none; margin: 20px; }
+    .ticket { background: white; border: 1px solid #ccc; padding: 10px; margin: 10px; border-radius: 10px; }
+    .msg { margin-top: 5px; }
+    textarea { width: 100%; padding: 8px; }
+    button { background: #0078d7; color: white; border: none; padding: 10px; border-radius: 8px; cursor: pointer; }
+    button:hover { background: #005ea1; }
+  </style>
+</head>
+<body>
+  <div id="login">
+    <h2>Connexion Admin Kringle</h2>
+    <input type="password" id="token" placeholder="Token admin">
+    <button onclick="login()">Se connecter</button>
+    <p id="error"></p>
+  </div>
+
+  <div id="adminPanel">
+    <h2>Tickets en attente</h2>
+    <div id="tickets"></div>
+  </div>
+
+  <script>
+    const socket = io();
+
+    async function login() {
+      const token = document.getElementById("token").value;
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        document.getElementById("login").style.display = "none";
+        document.getElementById("adminPanel").style.display = "block";
+        chargerTickets();
+      } else {
+        document.getElementById("error").innerText = "Token invalide.";
+      }
+    }
+
+    async function chargerTickets() {
+      const res = await fetch("/api/tickets");
+      const tickets = await res.json();
+      const div = document.getElementById("tickets");
+      div.innerHTML = "";
+      tickets.forEach(t => {
+        const html = `
+          <div class="ticket">
+            <h3>${t.user}</h3>
+            <p>${t.message}</p>
+            <div>${t.responses.map(r => `<div class="msg"><b>${r.from}:</b> ${r.text}</div>`).join("")}</div>
+            <textarea id="reply-${t.id}" placeholder="Répondre..."></textarea>
+            <button onclick="repondre('${t.id}')">Envoyer</button>
+          </div>
+        `;
+        div.innerHTML += html;
+      });
+    }
+
+    socket.on("ticket_created", () => chargerTickets());
+    socket.on("admin_replied", () => chargerTickets());
+
+    function repondre(id) {
+      const message = document.getElementById(`reply-${id}`).value;
+      socket.emit("admin_reply", { ticketId: id, message });
+      document.getElementById(`reply-${id}`).value = "";
+    }
+  </script>
+</body>
+</html>
